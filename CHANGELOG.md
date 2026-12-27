@@ -1,5 +1,11 @@
 # Version changelog
 
+### 5.12.3
+
+- Changed cron timer for competition scheduler to run two hours more
+  - This solves the problem that the scheduler simulates 119 ticks instead of 120
+  - Also allows the admin to start a conpetition manually in the afternoon and let the scheduler complete it in the evening
+
 ### 5.12.2
 
 - Fixed elimination event action creation problems
