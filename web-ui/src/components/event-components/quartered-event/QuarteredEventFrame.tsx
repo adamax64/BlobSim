@@ -1,5 +1,5 @@
 import {
-  ActionsApi,
+  ContenderDataApi,
   EventDto,
   QuarteredEventRecordDto as EventRecordDto,
   CompetitionApi,
@@ -33,7 +33,9 @@ export const QuarteredEventFrame: React.FC<QuarteredEventFrameProps> = ({
 }) => {
   const { t } = useTranslation();
 
-  const [tick, setTick] = useState(event.actions.reduce((sum, action) => sum + action.scores.length, 0));
+  const [tick, setTick] = useState(
+    event.contenderData.reduce((sum, contenderData) => sum + contenderData.scores.length, 0),
+  );
   const { replayTick, setReplayTick, stageIndex, setStageIndex } = useReplayState(event.id);
   const [isPerforming, setIsPerforming] = useState(false);
   const [quarter, setQuarter] = useState(0);
@@ -46,7 +48,7 @@ export const QuarteredEventFrame: React.FC<QuarteredEventFrameProps> = ({
     [event.type, event.competitors.length],
   );
 
-  const actionApi = new ActionsApi(defaultConfig);
+  const contenderDataApi = new ContenderDataApi(defaultConfig);
   const eventRecordsApi = new EventRecordsApi(defaultConfig);
   const competitionApi = new CompetitionApi(defaultConfig);
 
@@ -63,9 +65,9 @@ export const QuarteredEventFrame: React.FC<QuarteredEventFrameProps> = ({
     },
   });
 
-  const { mutate: createAction } = useMutation<{ name: string; score: number } | null, ResponseError, void>({
+  const { mutate: createContenderData } = useMutation<{ name: string; score: number } | null, ResponseError, void>({
     mutationFn: () =>
-      actionApi.quarteredActionsCreateQuarteredPost({
+      contenderDataApi.quarteredContenderDataCreateQuarteredPost({
         eventId: event.id,
       }),
     onSuccess: (data) => {
@@ -109,10 +111,10 @@ export const QuarteredEventFrame: React.FC<QuarteredEventFrameProps> = ({
       setCurrentBlobIndex(nextBlobIndex);
       setIsPerforming(true);
       setTimeout(() => {
-        createAction();
+        createContenderData();
       }, 1000);
     }
-  }, [createAction, eventRecords, nextBlobIndex]);
+  }, [createContenderData, eventRecords, nextBlobIndex]);
 
   return (
     <>

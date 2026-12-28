@@ -1,4 +1,4 @@
-from domain.dtos.action_dto import ActionDto
+from domain.dtos.contender_data_dto import ContenderDataDto
 from domain.dtos.blob_dtos.blob_competitor_dto import BlobCompetitorDto
 from domain.dtos.event_dto import EventTypeDto
 from domain.dtos.event_record_dto import EventRecordDto
@@ -16,18 +16,18 @@ from domain.event_record_services.race_event_records_service import (
 
 
 def get_event_records(
-    actions: list[ActionDto],
+    contender_data: list[ContenderDataDto],
     competitors: list[BlobCompetitorDto],
     event_type: EventTypeDto,
     playback_tick: int = None,
 ) -> list[EventRecordDto]:
     if is_quartered_event(event_type):
         return get_quartered_event_records(
-            actions, competitors, event_type, playback_tick
+            contender_data, competitors, event_type, playback_tick
         )
     elif event_type == EventTypeDto.ENDURANCE_RACE:
-        return get_endurance_event_records(actions, competitors, playback_tick)
+        return get_endurance_event_records(contender_data, competitors, playback_tick)
     elif event_type == EventTypeDto.SPRINT_RACE:
-        return get_sprint_event_records(actions, competitors, playback_tick)
+        return get_sprint_event_records(contender_data, competitors, playback_tick)
     else:
-        return get_elimination_event_records(actions, competitors, playback_tick)
+        return get_elimination_event_records(contender_data, competitors, playback_tick)

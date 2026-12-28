@@ -11,9 +11,9 @@ from data.persistence.event_repository import (
     get_previous_event_by_league_id_and_season,
     save_event,
 )
-from data.model.action import Action
-from data.persistence.action_repository import save_all_actions
-from domain.dtos.action_dto import ActionDto
+from data.model.contender_data import ContenderData
+from data.persistence.contender_data_repository import save_all_contender_data
+from domain.dtos.contender_data_dto import ContenderDataDto
 from domain.dtos.blob_dtos.blob_competitor_dto import BlobCompetitorDto
 from domain.dtos.event_dto import EventDto
 from domain.dtos.state_dto import StateDto
@@ -23,6 +23,7 @@ from domain.item_service import apply_pre_event_items
 from domain.news_services.news_service import add_ongoing_event_news
 from domain.sim_data_service import get_current_calendar, get_sim_time
 from domain.utils.blob_utils import format_blob_name, get_blob_appearance
+from domain.utils.contender_data_utils import snapshot_states, snapshot_traits
 from domain.utils.league_utils import map_league_to_dto
 from domain.utils.sim_time_utils import get_season, convert_to_sim_time
 from domain.utils.translation_utils import build_translations_dto, get_translation_text
@@ -58,22 +59,27 @@ def get_or_start_event(
             ),
         )
 
-        # Create Action records for each competitor with empty scores list
+        # Record each competitor, including the states and traits they have at the start.
         competitors = _get_competitors(session, event, is_event_concluded)
-        actions = []
         for competitor in competitors:
             apply_pre_event_items(competitor.id, session)
-            actions.append(
-                Action(
+        players_by_id = {player.id: player for player in event.league.players}
+        for player in players_by_id.values():
+            session.refresh(player)
+        contender_data = []
+        for competitor in competitors:
+            player = players_by_id.get(competitor.id)
+            contender_data.append(
+                ContenderData(
                     event_id=event.id,
                     blob_id=competitor.id,
                     scores=[],
+                    states=snapshot_states(player) if player is not None else [],
+                    traits=snapshot_traits(player) if player is not None else [],
                 )
             )
-        for player in event.league.players:
-            session.refresh(player)
-        random.shuffle(actions)
-        save_all_actions(session, actions)
+        random.shuffle(contender_data)
+        save_all_contender_data(session, contender_data)
         session.refresh(event)
         add_ongoing_event_news(
             get_translation_text(build_translations_dto(event.league.name)),
@@ -82,9 +88,9 @@ def get_or_start_event(
             session,
         )
 
-    actions = [
-        ActionDto(blob_id=action.blob_id, scores=action.scores)
-        for action in event.actions
+    contender_data = [
+        ContenderDataDto(blob_id=data_item.blob_id, scores=data_item.scores)
+        for data_item in event.contender_data
     ]
 
     competitors = _get_competitors(session, event, is_event_concluded)
@@ -92,7 +98,7 @@ def get_or_start_event(
     return EventDto(
         id=event.id,
         league=map_league_to_dto(event.league, competitors),
-        actions=actions,
+        contender_data=contender_data,
         competitors=competitors,
         season=event.season,
         round=event.round,
@@ -113,16 +119,16 @@ def get_event_by_id(
     if check_date and is_event_concluded:
         raise NoCurrentEventException()
 
-    actions = [
-        ActionDto(blob_id=action.blob_id, scores=action.scores)
-        for action in event.actions
+    contender_data = [
+        ContenderDataDto(blob_id=data_item.blob_id, scores=data_item.scores)
+        for data_item in event.contender_data
     ]
 
     competitors = _get_competitors(session, event, is_event_concluded)
     return EventDto(
         id=event.id,
         league=map_league_to_dto(event.league, competitors),
-        actions=actions,
+        contender_data=contender_data,
         competitors=competitors,
         season=event.season,
         round=event.round,
@@ -137,7 +143,7 @@ def _get_competitors(
     if not is_event_concluded:
         return [_map_competitor(player) for player in event.league.players]
 
-    blob_ids = set([action.blob_id for action in event.actions])
+    blob_ids = set([data_item.blob_id for data_item in event.contender_data])
     blobs = get_all_by_ids(session, blob_ids)
     return [_map_competitor(blob) for blob in blobs]
 

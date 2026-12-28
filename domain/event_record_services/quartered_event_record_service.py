@@ -1,4 +1,4 @@
-from domain.dtos.action_dto import ActionDto
+from domain.dtos.contender_data_dto import ContenderDataDto
 from domain.dtos.blob_dtos.blob_competitor_dto import BlobCompetitorDto
 from domain.dtos.event_dto import EventTypeDto
 from domain.dtos.event_record_dto import QuarteredEventRecordDto, ScoreDto
@@ -7,7 +7,7 @@ from domain.utils.event_utils import get_eliminations
 
 
 def get_quartered_event_records(
-    actions: list[ActionDto],
+    contender_data: list[ContenderDataDto],
     competitors: list[BlobCompetitorDto],
     event_type: EventTypeDto,
     playback_tick: int = None,
@@ -23,12 +23,12 @@ def get_quartered_event_records(
         )
         for blob_id in blob_map.keys()
     ]
-    actions_by_blob_id = {action.blob_id: action for action in actions}
+    contender_data_by_blob_id = {data_item.blob_id: data_item for data_item in contender_data}
 
     current_tick = (
         playback_tick
         if playback_tick is not None
-        else sum(len(action.scores) for action in actions)
+        else sum(len(data_item.scores) for data_item in contender_data)
     )
 
     quarter = 1
@@ -59,7 +59,7 @@ def get_quartered_event_records(
 
         score = record.quarters[quarter - 1]
         action_score = _get_current_score(
-            actions_by_blob_id.get(record.blob.id),
+            contender_data_by_blob_id.get(record.blob.id),
             quarter_tick,
             quarter,
             event_type,
@@ -96,7 +96,7 @@ def get_quarter_ends(field_size: int, event_type: EventTypeDto) -> list[int]:
 
 
 def _get_current_score(
-    action: ActionDto,
+    contender_data: ContenderDataDto,
     tick: int,
     quarter: int,
     event_type: EventTypeDto,
@@ -105,12 +105,12 @@ def _get_current_score(
     eliminations = get_eliminations(field_size, event_type)
     quarter_index = quarter - 1
     if is_quartered_two_shot_event(event_type):
-        return action.scores[
+        return contender_data.scores[
             (quarter_index) * 2
             + (1 if tick >= field_size - (eliminations * (quarter_index)) else 0)
         ]
     else:
-        return action.scores[quarter_index]
+        return contender_data.scores[quarter_index]
 
 
 def _get_current_record(

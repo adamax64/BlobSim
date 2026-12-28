@@ -7,6 +7,7 @@ from data.persistence.blob_repository import (
     get_blob_by_id,
     get_by_activities,
 )
+from data.persistence.contender_data_repository import get_contender_data_by_event_and_blob
 from data.persistence.event_repository import get_event_by_id
 from domain.dtos.blob_dtos.blob_stats_dto import BlobStatsDto
 from domain.enums.activity_type import ActivityType
@@ -21,6 +22,10 @@ from domain.standings_service import (
     get_standings_by_league,
 )
 from domain.utils.blob_utils import map_to_blob_state_dto
+from domain.utils.contender_data_utils import (
+    states_from_snapshot,
+    traits_from_snapshot,
+)
 from domain.utils.sim_time_utils import get_season
 
 
@@ -69,6 +74,7 @@ def fetch_blob_by_id(
 
     If `event_id` is given, the blob's standings position reflects the state as of that event
     (i.e. truncated to the event's round, in the event's season) instead of the current standings.
+    States and traits are replaced with the snapshot stored for that event when one was recorded.
     """
 
     current_season = get_season(get_sim_time(session))
@@ -108,13 +114,31 @@ def fetch_blob_by_id(
                 season=standings_season,
             )
 
-    return map_to_blob_state_dto(
+    dto = map_to_blob_state_dto(
         blob,
         standings_season,
         grandmaster_id,
         standings_position=standings_position,
         last_season_standings_position=last_season_standings_position,
     )
+    if event_id is not None:
+        _apply_event_state_snapshot(session, event_id, blob_id, dto)
+        dto.current_activity = ActivityType.EVENT
+    return dto
+
+
+def _apply_event_state_snapshot(
+    session: Session, event_id: int, blob_id: int, dto: BlobStatsDto
+) -> None:
+    contender = get_contender_data_by_event_and_blob(session, event_id, blob_id)
+    if contender is None:
+        return
+    states = states_from_snapshot(contender.states)
+    traits = traits_from_snapshot(contender.traits)
+    if states is not None:
+        dto.states = states
+    if traits is not None:
+        dto.traits = traits
 
 
 @transactional

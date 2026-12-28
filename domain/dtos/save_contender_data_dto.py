@@ -1,7 +1,7 @@
 from pydantic import BaseModel, ConfigDict
 
 
-class SaveActionDto(BaseModel):
+class SaveContenderDataDto(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     event_id: int

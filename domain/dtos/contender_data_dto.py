@@ -1,7 +1,7 @@
 from pydantic import BaseModel, ConfigDict
 
 
-class ActionDto(BaseModel):
+class ContenderDataDto(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     blob_id: int

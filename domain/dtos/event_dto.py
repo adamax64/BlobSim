@@ -1,7 +1,7 @@
 from pydantic import BaseModel, ConfigDict
 
 from data.model.event_type import EventType
-from domain.dtos.action_dto import ActionDto
+from domain.dtos.contender_data_dto import ContenderDataDto
 from domain.dtos.blob_dtos.blob_competitor_dto import BlobCompetitorDto
 from domain.dtos.league_dto import LeagueDto
 
@@ -14,7 +14,7 @@ class EventDto(BaseModel):
 
     id: int
     competitors: list[BlobCompetitorDto]
-    actions: list[ActionDto]
+    contender_data: list[ContenderDataDto]
     league: LeagueDto
     season: int
     round: int

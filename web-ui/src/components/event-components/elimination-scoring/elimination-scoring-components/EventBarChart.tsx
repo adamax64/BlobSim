@@ -127,7 +127,7 @@ const CustomTooltip = () => {
     typeof axisTooltip?.[0].axisValue === 'object' &&
     axisTooltip?.[0].axisValue !== null &&
     'name' in (axisTooltip?.[0].axisValue ?? {})
-      ? (axisTooltip?.[0].axisValue as { name: string }).name
+      ? (axisTooltip?.[0].axisValue as unknown as { name: string }).name
       : String(axisTooltip?.[0].axisValue ?? '');
 
   const appearance = axisTooltip?.[0].axisFormattedValue ?? '{}';

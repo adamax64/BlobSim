@@ -16,7 +16,7 @@ type IconNameWithDetailsModalProps = IconNameProps &
     detailsDialogVariant?: 'default' | 'event';
     /**
      * When viewing a replay, the id of the event being replayed, so the 'event' details dialog
-     * returns standings as they stood at the time of that event instead of the current standings.
+     * returns standings, states, and traits as they stood at the time of that event.
      */
     eventId?: number;
   };

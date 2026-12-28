@@ -3,13 +3,13 @@ import unittest
 from domain.event_record_services.elimination_event_record_service import (
     get_elimination_event_records,
 )
-from domain.dtos.action_dto import ActionDto
+from domain.dtos.contender_data_dto import ContenderDataDto
 from domain.dtos.blob_dtos.blob_competitor_dto import BlobCompetitorDto
 
 
 class TestEliminationEventRecordService(unittest.TestCase):
 
-    def test_get_elimination_event_records_no_actions(self):
+    def test_get_elimination_event_records_no_contender_data(self):
         """Test elimination event records when no actions exist (tick 0)"""
         competitors = [
             BlobCompetitorDto(
@@ -22,9 +22,9 @@ class TestEliminationEventRecordService(unittest.TestCase):
                 id=3, name="Blob3", color="#0000FF", strength=1.0, speed=1.0, states=[]
             ),
         ]
-        actions = []
+        contender_data = []
 
-        records = get_elimination_event_records(actions, competitors)
+        records = get_elimination_event_records(contender_data, competitors)
 
         self.assertEqual(len(records), 3)
         for i, record in enumerate(records):
@@ -48,13 +48,13 @@ class TestEliminationEventRecordService(unittest.TestCase):
         ]
 
         # Blob1 wins first tick with score 0.9, Blob2 gets 0.7, Blob3 gets 0.5
-        actions = [
-            ActionDto(blob_id=1, scores=[0.9]),
-            ActionDto(blob_id=2, scores=[0.7]),
-            ActionDto(blob_id=3, scores=[0.5]),
+        contender_data = [
+            ContenderDataDto(blob_id=1, scores=[0.9]),
+            ContenderDataDto(blob_id=2, scores=[0.7]),
+            ContenderDataDto(blob_id=3, scores=[0.5]),
         ]
 
-        records = get_elimination_event_records(actions, competitors)
+        records = get_elimination_event_records(contender_data, competitors)
 
         self.assertEqual(len(records), 3)
 
@@ -94,16 +94,16 @@ class TestEliminationEventRecordService(unittest.TestCase):
         # Tick 1: Blob1 wins (0.9), Blob2 (0.7), Blob3 (0.5), Blob4 (0.3) - Blob4 eliminated
         # Tick 2: Blob1 wins (0.8), Blob2 (0.6), Blob3 (0.4) - Blob3 eliminated
         # Tick 3: Blob1 wins (0.7), Blob2 (0.5) - Blob2 eliminated
-        actions = [
-            ActionDto(blob_id=1, scores=[0.9, 0.8, 0.7]),  # Won all 3 ticks
-            ActionDto(blob_id=2, scores=[0.7, 0.6, 0.5]),  # Won 0 ticks
-            ActionDto(
+        contender_data = [
+            ContenderDataDto(blob_id=1, scores=[0.9, 0.8, 0.7]),  # Won all 3 ticks
+            ContenderDataDto(blob_id=2, scores=[0.7, 0.6, 0.5]),  # Won 0 ticks
+            ContenderDataDto(
                 blob_id=3, scores=[0.5, 0.4]
             ),  # Won 0 ticks, eliminated after tick 2
-            ActionDto(blob_id=4, scores=[0.3]),  # Won 0 ticks, eliminated after tick 1
+            ContenderDataDto(blob_id=4, scores=[0.3]),  # Won 0 ticks, eliminated after tick 1
         ]
 
-        records = get_elimination_event_records(actions, competitors)
+        records = get_elimination_event_records(contender_data, competitors)
 
         self.assertEqual(len(records), 4)
 
@@ -152,13 +152,13 @@ class TestEliminationEventRecordService(unittest.TestCase):
 
         # Tick 1: Blob1 and Blob2 tie with 0.8, Blob3 gets 0.5
         # In case of tie, max() will pick the first one (Blob1)
-        actions = [
-            ActionDto(blob_id=1, scores=[0.8]),
-            ActionDto(blob_id=2, scores=[0.8]),
-            ActionDto(blob_id=3, scores=[0.5]),
+        contender_data = [
+            ContenderDataDto(blob_id=1, scores=[0.8]),
+            ContenderDataDto(blob_id=2, scores=[0.8]),
+            ContenderDataDto(blob_id=3, scores=[0.5]),
         ]
 
-        records = get_elimination_event_records(actions, competitors)
+        records = get_elimination_event_records(contender_data, competitors)
 
         self.assertEqual(len(records), 3)
 
@@ -184,13 +184,13 @@ class TestEliminationEventRecordService(unittest.TestCase):
         ]
 
         # Action for blob_id=3 which doesn't exist in competitors
-        actions = [
-            ActionDto(blob_id=1, scores=[0.9]),
-            ActionDto(blob_id=2, scores=[0.7]),
-            ActionDto(blob_id=3, scores=[0.5]),  # This competitor doesn't exist
+        contender_data = [
+            ContenderDataDto(blob_id=1, scores=[0.9]),
+            ContenderDataDto(blob_id=2, scores=[0.7]),
+            ContenderDataDto(blob_id=3, scores=[0.5]),  # This competitor doesn't exist
         ]
 
-        records = get_elimination_event_records(actions, competitors)
+        records = get_elimination_event_records(contender_data, competitors)
 
         # Should return records for all actions, including non-existent competitors
         self.assertEqual(len(records), 3)
@@ -206,9 +206,9 @@ class TestEliminationEventRecordService(unittest.TestCase):
     def test_get_elimination_event_records_empty_competitors(self):
         """Test elimination event records with empty competitors list"""
         competitors = []
-        actions = []
+        contender_data = []
 
-        records = get_elimination_event_records(actions, competitors)
+        records = get_elimination_event_records(contender_data, competitors)
 
         self.assertEqual(len(records), 0)
 
@@ -236,15 +236,15 @@ class TestEliminationEventRecordService(unittest.TestCase):
         # Tick 2: Blob1 wins (0.8), Blob2 (0.7), Blob3 (0.6), Blob4 (0.5) - Blob4 eliminated
         # Tick 3: Blob3 wins (0.7), Blob1 (0.6), Blob2 (0.5) - Blob2 eliminated
         # Tick 4: Blob1 wins (0.6), Blob3 (0.5) - Blob3 eliminated
-        actions = [
-            ActionDto(blob_id=1, scores=[0.8, 0.8, 0.6, 0.6]),  # Won ticks 2, 4
-            ActionDto(blob_id=2, scores=[0.9, 0.7, 0.5]),  # Won tick 1
-            ActionDto(blob_id=3, scores=[0.7, 0.6, 0.7, 0.5]),  # Won tick 3
-            ActionDto(blob_id=4, scores=[0.6, 0.5]),  # Won 0 ticks
-            ActionDto(blob_id=5, scores=[0.5]),  # Won 0 ticks
+        contender_data = [
+            ContenderDataDto(blob_id=1, scores=[0.8, 0.8, 0.6, 0.6]),  # Won ticks 2, 4
+            ContenderDataDto(blob_id=2, scores=[0.9, 0.7, 0.5]),  # Won tick 1
+            ContenderDataDto(blob_id=3, scores=[0.7, 0.6, 0.7, 0.5]),  # Won tick 3
+            ContenderDataDto(blob_id=4, scores=[0.6, 0.5]),  # Won 0 ticks
+            ContenderDataDto(blob_id=5, scores=[0.5]),  # Won 0 ticks
         ]
 
-        records = get_elimination_event_records(actions, competitors)
+        records = get_elimination_event_records(contender_data, competitors)
 
         self.assertEqual(len(records), 5)
 

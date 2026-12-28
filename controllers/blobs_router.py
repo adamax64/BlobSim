@@ -45,7 +45,8 @@ def get_blob(blob_id: int, event_id: int | None = None) -> BlobStatsDto:
     Fetch a blob by id.
 
     If `event_id` is provided, the blob's standings position reflects the state as of that
-    event instead of the current standings (used by the replay event views).
+    event instead of the current standings, and states and traits are the ones recorded
+    for that event (used by the replay event views).
     """
     try:
         return fetch_blob_by_id(blob_id, event_id=event_id)

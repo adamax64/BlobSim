@@ -5,7 +5,7 @@ import os
 from contextlib import asynccontextmanager
 
 from controllers import (
-    action_router,
+    contender_data_router,
     admin_router,
     auth_router,
     blobs_router,
@@ -110,7 +110,7 @@ app.include_router(factory_router.router)
 app.include_router(leagues_router.router)
 app.include_router(standings_router.router)
 app.include_router(competition_router.router)
-app.include_router(action_router.router)
+app.include_router(contender_data_router.router)
 app.include_router(event_record_router.router)
 app.include_router(hall_of_fame_router.router)
 app.include_router(calendar_router.router)

@@ -20,10 +20,12 @@ export const ReplayPage = () => {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
 
-  const { replayTick: currentTick, setReplayTick: setCurrentTick, stageIndex, setStageIndex } = useReplayState(
-    Number(eventId),
-    0,
-  );
+  const {
+    replayTick: currentTick,
+    setReplayTick: setCurrentTick,
+    stageIndex,
+    setStageIndex,
+  } = useReplayState(Number(eventId), 0);
   const [maxTick, setMaxTick] = useState<number | undefined>();
 
   const {
@@ -48,11 +50,17 @@ export const ReplayPage = () => {
         event.type === EventType.QuarteredOneShotScoringV2 ||
         event.type === EventType.QuarteredTwoShotScoringV2
       ) {
-        const totalActions = event.actions.reduce((sum, action) => sum + action.scores.length, 0);
-        setMaxTick(totalActions);
+        const totalContenderData = event.contenderData.reduce(
+          (sum, contenderData) => sum + contenderData.scores.length,
+          0,
+        );
+        setMaxTick(totalContenderData);
       } else {
-        const maxActionLength = Math.max(...event.actions.map((action) => action.scores.length), 0);
-        setMaxTick(maxActionLength);
+        const maxContenderDataLength = Math.max(
+          ...event.contenderData.map((contenderData) => contenderData.scores.length),
+          0,
+        );
+        setMaxTick(maxContenderDataLength);
       }
     }
   }, [event]);
@@ -138,9 +146,13 @@ export const ReplayPage = () => {
   const pageTitle = useMemo(
     () =>
       event
-        ? t('replay.title', { leagueName: getLocalizedText(event.league.name, i18n.language), season: event.season, round: event.round })
+        ? t('replay.title', {
+            leagueName: getLocalizedText(event.league.name, i18n.language),
+            season: event.season,
+            round: event.round,
+          })
         : t('replay.title_short'),
-    [event, t],
+    [event, i18n.language, t],
   );
 
   return (

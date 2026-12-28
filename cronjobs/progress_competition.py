@@ -2,10 +2,10 @@ from data.db.db_engine import transactional
 from data.model.event_type import EventType
 from domain.championship_service import end_eon_if_over, end_season_if_over
 from domain.competition_service import load_competition_data, process_event_results
-from domain.action_service import (
-    create_actions_for_race,
-    create_action_for_quartered_event,
-    create_actions_for_elimination_event,
+from domain.contender_data_service import (
+    create_contender_data_for_race,
+    create_contender_data_for_quartered_event,
+    create_contender_data_for_elimination_event,
 )
 from domain.dtos.event_dto import EventDto
 from domain.event_record_services.event_type_checks import is_quartered_event
@@ -17,7 +17,7 @@ from domain.dtos.event_record_dto import (
     QuarteredEventRecordDto,
     SprintEventRecordDto,
 )
-from data.persistence.action_repository import get_all_actions_by_event
+from data.persistence.contender_data_repository import get_all_contender_data_by_event
 from domain.utils.league_utils import get_race_duration_by_size
 
 
@@ -62,8 +62,8 @@ def should_conclude_event(event: EventDto, event_records, session) -> bool:
         quarter_ends = get_quarter_ends(len(event.competitors), event.type)
         current_tick = (
             sum(
-                len(action.scores)
-                for action in get_all_actions_by_event(session, event.id)
+                len(contender_data.scores)
+                for contender_data in get_all_contender_data_by_event(session, event.id)
             )
             if event_records
             else 0
@@ -81,18 +81,18 @@ def progress_competition(session):
         event = load_competition_data(session)
         if event.type in [EventType.SPRINT_RACE, EventType.ENDURANCE_RACE]:
             # Get current max tick
-            actions = get_all_actions_by_event(session, event.id)
+            contender_data = get_all_contender_data_by_event(session, event.id)
             current_max_tick = max(
-                (len(action.scores) for action in actions), default=0
+                (len(data_item.scores) for data_item in contender_data), default=0
             )
             tick = current_max_tick
-            create_actions_for_race(event.competitors, event.id, tick, session)
+            create_contender_data_for_race(event.competitors, event.id, tick, session)
             print(f"[INFO] Progressed competition for event {event.id}, tick {tick}")
 
         elif is_quartered_event(event.type):
             # Get event records to determine which competitors are still active
             event_records = get_event_records(
-                event.actions, event.competitors, event.type
+                event.contender_data, event.competitors, event.type
             )
 
             next_blob = next(
@@ -105,7 +105,7 @@ def progress_competition(session):
             )
 
             if next_blob:
-                create_action_for_quartered_event(next_blob, event.id, session)
+                create_contender_data_for_quartered_event(next_blob, event.id, session)
                 print(
                     f"[INFO] Progressed competition for event {event.id}, quartered event"
                 )
@@ -115,7 +115,7 @@ def progress_competition(session):
         elif event.type == EventType.ELIMINATION_SCORING:
             # Get event records to determine which competitors are still active
             event_records = get_event_records(
-                event.actions, event.competitors, event.type
+                event.contender_data, event.competitors, event.type
             )
 
             # Filter active (non-eliminated) competitors
@@ -127,7 +127,7 @@ def progress_competition(session):
             ]
 
             if active_competitors:
-                create_actions_for_elimination_event(
+                create_contender_data_for_elimination_event(
                     active_competitors, event.id, session
                 )
                 print(
@@ -140,7 +140,7 @@ def progress_competition(session):
 
         # Check if event should be concluded
         event_records = get_event_records(
-            get_all_actions_by_event(session, event.id), event.competitors, event.type
+            get_all_contender_data_by_event(session, event.id), event.competitors, event.type
         )
 
         if should_conclude_event(event, event_records, session):

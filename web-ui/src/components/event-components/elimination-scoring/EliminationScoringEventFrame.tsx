@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import type { ActionDto, BlobCompetitorDto, EventDto } from '../../../../generated';
-import { ActionsApi, CompetitionApi, EventRecordsApi } from '../../../../generated';
+import type { ContenderDataDto, BlobCompetitorDto, EventDto } from '../../../../generated';
+import { ContenderDataApi, CompetitionApi, EventRecordsApi } from '../../../../generated';
 import type { Dispatch, SetStateAction } from 'react';
 import { useCallback, useState } from 'react';
 import type { EliminationEventRecordDto as EventRecordDto } from '../../../../generated/models/EliminationEventRecordDto';
@@ -30,11 +30,13 @@ export const EliminationScoringEventFrame = ({
 
   const { snackbarOpen, snackbarState, showError, showSuccess, closeSnackbar } = useEventSnackbar();
 
-  const [tick, setTick] = useState(Math.max(...event.actions.map((action: ActionDto) => action.scores.length), 0));
+  const [tick, setTick] = useState(
+    Math.max(...event.contenderData.map((contenderData: ContenderDataDto) => contenderData.scores.length), 0),
+  );
   const { replayTick, setReplayTick, stageIndex, setStageIndex } = useReplayState(event.id);
   const [loadingNextTick, setLoadingNextTick] = useState(false);
 
-  const actionApi = new ActionsApi(defaultConfig);
+  const contenderDataApi = new ContenderDataApi(defaultConfig);
   const eventRecordsApi = new EventRecordsApi(defaultConfig);
   const competitionApi = new CompetitionApi(defaultConfig);
 
@@ -48,13 +50,16 @@ export const EliminationScoringEventFrame = ({
     },
   });
 
-  const { mutate: createAction } = useMutation<
+  const { mutate: createContenderData } = useMutation<
     { name: string; score: number } | undefined,
     Error,
     { contenders: BlobCompetitorDto[] }
   >({
     mutationFn: ({ contenders }) =>
-      actionApi.eliminationActionsCreateEliminationPost({ eventId: event.id, blobCompetitorDtoInput: contenders }),
+      contenderDataApi.eliminationContenderDataCreateEliminationPost({
+        eventId: event.id,
+        blobCompetitorDto: contenders,
+      }),
     onSuccess: (data) => {
       if (data) {
         showSuccess(t('elimination_event.new_record', { name: data.name, score: data.score.toFixed(3) }));
@@ -89,11 +94,13 @@ export const EliminationScoringEventFrame = ({
     if (eventRecords && !isEventFinished) {
       setLoadingNextTick(true);
       const timer = setTimeout(() => {
-        createAction({ contenders: eventRecords.filter((record) => !record.eliminated).map((record) => record.blob) });
+        createContenderData({
+          contenders: eventRecords.filter((record) => !record.eliminated).map((record) => record.blob),
+        });
       }, 1000);
       return () => clearTimeout(timer);
     }
-  }, [eventRecords, isEventFinished, createAction]);
+  }, [eventRecords, isEventFinished, createContenderData]);
 
   return (
     <>
@@ -107,7 +114,7 @@ export const EliminationScoringEventFrame = ({
           replayTick,
           setReplayTick,
           isStart: tick === 0,
-          isEnd: tick >= event.actions.length - 1,
+          isEnd: tick >= event.contenderData.length - 1,
           progressButtonDisabled: loadingNextTick || replayTick < tick,
           onClickStart: progressEvent,
           onClickNext: progressEvent,

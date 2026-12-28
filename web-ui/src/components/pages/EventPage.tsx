@@ -30,7 +30,7 @@ export const EventPage = () => {
   const [isEventFinished, setIsEventFinished] = useState(false);
   useEffect(() => {
     if (event) {
-      setIsEventFinished(event.isFinished);
+      setIsEventFinished(event.isFinished ?? false);
     }
   }, [event]);
 
@@ -92,14 +92,18 @@ export const EventPage = () => {
           />
         );
     }
-  }, [loadingEvent, event, isEventFinished, setIsEventFinished]);
+  }, [loadingEvent, event, isEventFinished, setIsEventFinished, t]);
 
   const pageTitle = useMemo(
     () =>
       event
-        ? t('event.title', { leagueName: getLocalizedText(event.league.name, i18n.language), season: event.season, round: event.round })
+        ? t('event.title', {
+            leagueName: getLocalizedText(event.league.name, i18n.language),
+            season: event.season,
+            round: event.round,
+          })
         : t('event.title_short'),
-    [event],
+    [event, i18n.language, t],
   );
 
   return (

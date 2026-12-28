@@ -1,4 +1,4 @@
-from domain.dtos.action_dto import ActionDto
+from domain.dtos.contender_data_dto import ContenderDataDto
 from domain.dtos.blob_dtos.blob_competitor_dto import BlobCompetitorDto
 from domain.dtos.event_record_dto import RaceEventRecordDto, SprintEventRecordDto
 from domain.utils.league_utils import get_race_duration_by_size
@@ -13,7 +13,7 @@ def compute_sprint_finish_time(previous_distance: float, score: float, tick: int
 
 
 def get_endurance_event_records(
-    actions: list[ActionDto],
+    contender_data: list[ContenderDataDto],
     competitors: list[BlobCompetitorDto],
     playback_tick: int = None,
 ) -> list[RaceEventRecordDto]:
@@ -25,20 +25,20 @@ def get_endurance_event_records(
     current_tick = (
         playback_tick
         if playback_tick is not None
-        else max((len(action.scores) for action in actions), default=0)
+        else max((len(data_item.scores) for data_item in contender_data), default=0)
     )
 
     for tick in range(current_tick):
-        for action in actions:
-            if len(action.scores) > tick:
-                competitor = event_records_by_competitors[action.blob_id]
+        for data_item in contender_data:
+            if len(data_item.scores) > tick:
+                competitor = event_records_by_competitors[data_item.blob_id]
                 previous_distance = (
                     competitor.distance_records[-1]
                     if len(competitor.distance_records) > 0
                     else 0
                 )
                 competitor.distance_records.append(
-                    previous_distance + action.scores[tick]
+                    previous_distance + data_item.scores[tick]
                 )
         if tick == current_tick - 2:
             sorted_competitors = sorted(
@@ -57,7 +57,7 @@ def get_endurance_event_records(
 
 
 def get_sprint_event_records(
-    actions: list[ActionDto],
+    contender_data: list[ContenderDataDto],
     competitors: list[BlobCompetitorDto],
     playback_tick: int = None,
 ) -> list[SprintEventRecordDto]:
@@ -75,15 +75,15 @@ def get_sprint_event_records(
     current_tick = (
         playback_tick
         if playback_tick is not None
-        else max((len(action.scores) for action in actions), default=0)
+        else max((len(data_item.scores) for data_item in contender_data), default=0)
     )
     race_length = get_race_duration_by_size(len(competitors))
 
     # Build cumulative distances per tick
     for tick in range(current_tick):
-        for action in actions:
-            if len(action.scores) > tick:
-                competitor = event_records_by_competitors[action.blob_id]
+        for data_item in contender_data:
+            if len(data_item.scores) > tick:
+                competitor = event_records_by_competitors[data_item.blob_id]
                 previous_distance = (
                     competitor.distance_records[-1]
                     if len(competitor.distance_records) > 0
@@ -91,7 +91,7 @@ def get_sprint_event_records(
                 )
                 # append cumulative distance
                 competitor.distance_records.append(
-                    previous_distance + action.scores[tick]
+                    previous_distance + data_item.scores[tick]
                 )
                 # mark as finished if reaching race length in this tick and compute fractional time within the tick
                 if (
@@ -99,7 +99,7 @@ def get_sprint_event_records(
                     and competitor.distance_records[-1] >= race_length
                 ):
                     competitor.time = compute_sprint_finish_time(
-                        previous_distance, action.scores[tick], tick, race_length
+                        previous_distance, data_item.scores[tick], tick, race_length
                     )
                     competitor.is_finished = True
         # store previous_position near the end similar to endurance logic

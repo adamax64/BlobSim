@@ -63,7 +63,7 @@ def _get_event_records(
 
     try:
         return get_event_records(
-            event.actions, event.competitors, event.type, playback_tick
+            event.contender_data, event.competitors, event.type, playback_tick
         )
     except Exception as e:
         traceback.print_exc()

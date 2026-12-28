@@ -48,7 +48,7 @@ from data.persistence.result_repository import (
     has_dropout_results_from_last_season,
 )
 from data.persistence.event_repository import get_event_by_date
-from data.persistence.action_repository import get_action_by_event_and_blob
+from data.persistence.contender_data_repository import get_contender_data_by_event_and_blob
 from domain.event_record_services.race_event_records_service import (
     compute_sprint_finish_time,
 )
@@ -422,17 +422,17 @@ def _sprint_competition_time_multiplier(
     if event is None:
         return 1.0
 
-    action = get_action_by_event_and_blob(session, event.id, blob_id)
-    if action is None or not action.scores:
+    contender_data = get_contender_data_by_event_and_blob(session, event.id, blob_id)
+    if contender_data is None or not contender_data.scores:
         return 1.0
 
-    previous_distance = sum(action.scores)
-    score = action.scores[-1]
-    race_length = get_race_duration_by_size(len(event.actions))
+    previous_distance = sum(contender_data.scores)
+    score = contender_data.scores[-1]
+    race_length = get_race_duration_by_size(len(event.contender_data))
     if previous_distance + score <= race_length:
         return 1.0
 
-    tick = len(action.scores) - 1
+    tick = len(contender_data.scores) - 1
     finish_time = compute_sprint_finish_time(
         previous_distance, score, tick, race_length
     )

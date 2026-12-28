@@ -3,7 +3,7 @@ import unittest
 from domain.event_record_services.race_event_records_service import (
     get_sprint_event_records,
 )
-from domain.dtos.action_dto import ActionDto
+from domain.dtos.contender_data_dto import ContenderDataDto
 from domain.dtos.blob_dtos.blob_competitor_dto import BlobCompetitorDto
 
 
@@ -21,12 +21,12 @@ class TestSprintEventRecordService(unittest.TestCase):
         ]
 
         # race_length for 2 competitors is 60 (from league utils)
-        actions = [
-            ActionDto(blob_id=1, scores=[60]),  # finishes at tick 0
-            ActionDto(blob_id=2, scores=[30, 40]),  # finishes at tick 1
+        contender_data = [
+            ContenderDataDto(blob_id=1, scores=[60]),  # finishes at tick 0
+            ContenderDataDto(blob_id=2, scores=[30, 40]),  # finishes at tick 1
         ]
 
-        records = get_sprint_event_records(actions, competitors)
+        records = get_sprint_event_records(contender_data, competitors)
 
         self.assertEqual(records[0].blob.id, 1)  # Blob1 finished earlier
         self.assertEqual(records[1].blob.id, 2)
@@ -50,12 +50,12 @@ class TestSprintEventRecordService(unittest.TestCase):
         # Both finish at tick 1. Compute remaining/time:
         # Blob1: tick0=30, tick1 score=40 -> remaining=60-30=30 -> time=30/40=0.75
         # Blob2: tick0=50, tick1 score=20 -> remaining=60-50=10 -> time=10/20=0.5 -> Blob2 earlier
-        actions = [
-            ActionDto(blob_id=1, scores=[30, 40]),
-            ActionDto(blob_id=2, scores=[50, 20]),
+        contender_data = [
+            ContenderDataDto(blob_id=1, scores=[30, 40]),
+            ContenderDataDto(blob_id=2, scores=[50, 20]),
         ]
 
-        records = get_sprint_event_records(actions, competitors)
+        records = get_sprint_event_records(contender_data, competitors)
 
         self.assertEqual(records[0].blob.id, 2)
         self.assertEqual(records[1].blob.id, 1)
@@ -76,12 +76,12 @@ class TestSprintEventRecordService(unittest.TestCase):
             ),
         ]
 
-        actions = [
-            ActionDto(blob_id=1, scores=[30, 20]),  # total 50 -> not finished
-            ActionDto(blob_id=2, scores=[60]),  # finished
+        contender_data = [
+            ContenderDataDto(blob_id=1, scores=[30, 20]),  # total 50 -> not finished
+            ContenderDataDto(blob_id=2, scores=[60]),  # finished
         ]
 
-        records = get_sprint_event_records(actions, competitors)
+        records = get_sprint_event_records(contender_data, competitors)
 
         rec1 = next(r for r in records if r.blob.id == 1)
         rec2 = next(r for r in records if r.blob.id == 2)

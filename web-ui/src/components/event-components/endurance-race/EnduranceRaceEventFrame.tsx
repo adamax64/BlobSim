@@ -1,4 +1,4 @@
-import { ActionDto, ActionsApi, CompetitionApi, EventDto, EventRecordsApi } from '../../../../generated';
+import { ContenderDataDto, ContenderDataApi, CompetitionApi, EventDto, EventRecordsApi } from '../../../../generated';
 import { Dispatch, SetStateAction, useCallback, useMemo, useState } from 'react';
 import { RaceEventRecordDtoOutput as EventRecordDto } from '../../../../generated/models/RaceEventRecordDtoOutput';
 import { getRaceDurationBySize } from '../event-utils';
@@ -27,7 +27,9 @@ export const EnduranceRaceEventFrame: React.FC<EnduranceRaceEventFrameProps> = (
 }) => {
   const { t } = useTranslation();
 
-  const [tick, setTick] = useState(Math.max(...event.actions.map((action: ActionDto) => action.scores.length), 0));
+  const [tick, setTick] = useState(
+    Math.max(...event.contenderData.map((contenderData: ContenderDataDto) => contenderData.scores.length), 0),
+  );
   const { replayTick, setReplayTick, stageIndex, setStageIndex } = useReplayState(event.id);
   const [loadingNextTick, setLoadingNextTick] = useState(false);
   const { snackbarOpen, snackbarState, showError, showSuccess, closeSnackbar } = useEventSnackbar();
@@ -35,7 +37,7 @@ export const EnduranceRaceEventFrame: React.FC<EnduranceRaceEventFrameProps> = (
   const raceDuration = useMemo(() => getRaceDurationBySize(event.competitors.length), [event.competitors.length]);
 
   const eventRecordsApi = new EventRecordsApi(defaultConfig);
-  const actionsApi = new ActionsApi(defaultConfig);
+  const contenderDataApi = new ContenderDataApi(defaultConfig);
   const competitionApi = new CompetitionApi(defaultConfig);
 
   const { eventRecords, getEventRecords } = useEventRecordsQuery<EventRecordDto>({
@@ -48,8 +50,8 @@ export const EnduranceRaceEventFrame: React.FC<EnduranceRaceEventFrameProps> = (
     },
   });
 
-  const { mutate: createActions } = useMutation<{ name: string; score: number } | null, Error>({
-    mutationFn: () => actionsApi.raceActionsCreateRacePost({ eventId: event.id, tick: tick }),
+  const { mutate: createContenderData } = useMutation<{ name: string; score: number } | null, Error>({
+    mutationFn: () => contenderDataApi.raceContenderDataCreateRacePost({ eventId: event.id, tick: tick }),
     onSuccess: (data) => {
       if (data) {
         showSuccess(t('race_event.new_record', { name: data.name, score: data.score.toFixed(3) }));
@@ -82,10 +84,10 @@ export const EnduranceRaceEventFrame: React.FC<EnduranceRaceEventFrameProps> = (
     if (eventRecords && !isEventFinished) {
       setLoadingNextTick(true);
       setTimeout(() => {
-        createActions();
+        createContenderData();
       }, 1000);
     }
-  }, [eventRecords, isEventFinished]);
+  }, [eventRecords, isEventFinished, createContenderData]);
 
   return (
     <>

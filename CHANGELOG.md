@@ -1,5 +1,10 @@
 # Version changelog
 
+### 5.13
+
+- Renamed the actions table to `contender_data` and record each contender's states and traits when an event starts
+- Replay blob details show the states and traits the blob had for that event
+
 ### 5.12.3
 
 - Changed cron timer for competition scheduler to run two hours more

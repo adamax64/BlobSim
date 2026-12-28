@@ -1,10 +1,10 @@
 from data.db.db_engine import transactional
 from data.model.event_type import EventType
-from data.persistence.action_repository import (
-    get_action_by_event_and_blob,
-    get_all_actions_by_event,
-    save_action,
-    save_all_actions,
+from data.persistence.contender_data_repository import (
+    get_contender_data_by_event_and_blob,
+    get_all_contender_data_by_event,
+    save_contender_data,
+    save_all_contender_data,
 )
 from data.persistence.event_repository import get_event_by_id
 from domain.dtos.blob_dtos.blob_competitor_dto import BlobCompetitorDto
@@ -32,11 +32,11 @@ from domain.utils.constants import OVERTAKE_EFFECT, SIDE_BY_SIDE_DISTANCE_THRESH
 
 
 @transactional
-def create_action_for_quartered_event(
+def create_contender_data_for_quartered_event(
     contender: BlobCompetitorDto, event_id: int, session
 ) -> tuple[str, float] | None:
     """
-    Generate score and update the action for given event and blob.
+    Generate score and update the contender data for given event and blob.
     Score is based on strength (70%) and speed (30%) attributes.
     Returns tuple of (name, score) if new record, None otherwise.
     """
@@ -76,25 +76,25 @@ def create_action_for_quartered_event(
         if is_new_record:
             record = (contender.name, score)
 
-    action = get_action_by_event_and_blob(session, event_id, contender.id)
-    action.scores = action.scores + [score]
-    save_action(session, action)
+    contender_data = get_contender_data_by_event_and_blob(session, event_id, contender.id)
+    contender_data.scores = contender_data.scores + [score]
+    save_contender_data(session, contender_data)
     return record
 
 
 @transactional
-def create_actions_for_race(
+def create_contender_data_for_race(
     contenders: list[BlobCompetitorDto], event_id: int, tick: int, session
 ) -> tuple[str, float] | None:
     """
-    Generate score and update the actions for given event and the corresponding contenders.
+    Generate score and update the contender data for given event and the corresponding contenders.
     Returns tuple of (name, score) if new record, None otherwise.
     """
-    actions = get_all_actions_by_event(session, event_id)
-    actions = {action.blob_id: action for action in actions}
+    contender_data = get_all_contender_data_by_event(session, event_id)
+    contender_data = {data_item.blob_id: data_item for data_item in contender_data}
 
-    if max((len(action.scores) for action in actions.values()), default=0) > tick:
-        raise Exception("Actions already exist for this event and tick")
+    if max((len(data_item.scores) for data_item in contender_data.values()), default=0) > tick:
+        raise Exception("Contender data already exist for this event and tick")
 
     current_time = get_sim_time(session)
     weather = get_weather(session)
@@ -109,7 +109,7 @@ def create_actions_for_race(
 
     # Calculate current positions based on cumulative scores
     current_sums = {
-        contender.id: sum(actions[contender.id].scores) for contender in contenders
+        contender.id: sum(contender_data[contender.id].scores) for contender in contenders
     }
     sorted_contenders = sorted(
         contenders, key=lambda c: current_sums[c.id], reverse=True
@@ -133,7 +133,7 @@ def create_actions_for_race(
     for contender in contenders:
         if (
             event.type == EventType.SPRINT_RACE
-            and sum(actions[contender.id].scores) >= race_duration
+            and sum(contender_data[contender.id].scores) >= race_duration
         ):
             continue
 
@@ -149,19 +149,19 @@ def create_actions_for_race(
             )
             + boosts[contender.id]
         )
-        actions[contender.id].scores = actions[contender.id].scores + [score]
+        contender_data[contender.id].scores = contender_data[contender.id].scores + [score]
         if score > max_score:
             max_score = score
             max_scorer_name = contender.name
             max_scorer_id = contender.id
 
-    save_all_actions(session, actions.values())
+    save_all_contender_data(session, contender_data.values())
 
     # Apply overtake learning: compare previous positions to current positions
     if tick > 1:
         previous_positions = {c.id: i + 1 for i, c in enumerate(sorted_contenders)}
         current_sums_after = {
-            contender.id: sum(actions[contender.id].scores) for contender in contenders
+            contender.id: sum(contender_data[contender.id].scores) for contender in contenders
         }
         current_sorted = sorted(
             contenders, key=lambda c: current_sums_after[c.id], reverse=True
@@ -205,13 +205,13 @@ def create_actions_for_race(
 
 
 @transactional
-def create_actions_for_elimination_event(
+def create_contender_data_for_elimination_event(
     contenders: list[BlobCompetitorDto], event_id: int, session
 ) -> tuple[str, float] | None:
-    """Generate score by contender strngth and update the actions for elimination event."""
+    """Generate score by contender strngth and update the contender data for elimination event."""
 
-    actions = get_all_actions_by_event(session, event_id)
-    actions = {action.blob_id: action for action in actions}
+    contender_data = get_all_contender_data_by_event(session, event_id)
+    contender_data = {data_item.blob_id: data_item for data_item in contender_data}
     max_score = 0
     max_scorer_name = None
     max_scorer_id = None
@@ -238,12 +238,12 @@ def create_actions_for_elimination_event(
         )
 
         score = adj_strength * get_random_coefficient(focused, min_score_boost)
-        actions[contender.id].scores = actions[contender.id].scores + [score]
+        contender_data[contender.id].scores = contender_data[contender.id].scores + [score]
         if score > max_score:
             max_score = score
             max_scorer_name = contender.name
             max_scorer_id = contender.id
-    save_all_actions(session, actions.values())
+    save_all_contender_data(session, contender_data.values())
 
     # Get event information to check for records
     event = get_event_by_id(session, event_id)

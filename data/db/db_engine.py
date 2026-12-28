@@ -47,7 +47,7 @@ class User(Base):
 
 
 from data.model import (
-    action,
+    contender_data,
     appearance_type,
     blob,
     blob_appearance,

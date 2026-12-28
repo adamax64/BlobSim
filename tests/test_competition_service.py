@@ -32,7 +32,7 @@ class TestProcessEventResults(unittest.TestCase):
         event = EventDto(
             id=123,
             competitors=[],
-            actions=[],
+            contender_data=[],
             league=mock_league,
             season=2025,
             round=5,

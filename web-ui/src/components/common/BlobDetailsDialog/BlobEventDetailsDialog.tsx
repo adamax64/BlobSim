@@ -11,7 +11,7 @@ type BlobEventDetailsDialogProps = {
   blobId?: number;
   /**
    * When viewing a replay, the id of the event being replayed, so the backend returns the blob's
-   * standings as they stood at the time of that event instead of the current standings.
+   * standings, states, and traits as they stood at the time of that event.
    */
   eventId?: number;
 };
