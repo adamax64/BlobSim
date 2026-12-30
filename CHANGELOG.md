@@ -1,5 +1,12 @@
 # Version changelog
 
+### 5.14 - Quartered event UI & blob animations update
+
+- Reworked the quartered event UI: a MUI scatter chart is now displayed next to the event table, plotting each blob's latest score as a blob-shaped point in the blob's color
+  - The scatter chart hides the x axis ticks and labels; the y axis shows the score rounded to at most three decimals
+  - Hovering a blob point shows a tooltip with the blob's name and score, similarly to the elimination scoring chart
+  - On mobile only the chart is shown by default, with a button to toggle the table open over the chart
+
 ### 5.13
 
 - Renamed the actions table to `contender_data` and record each contender's states and traits when an event starts
